@@ -1,0 +1,25 @@
+[project]
+name = "data-quality-copilot"
+version = "0.1.0"
+description = "An AI-ready data quality application for automated data reliability checks."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "duckdb>=2.0.1",
+    "fastapi[standard]>=0.165.2",
+    "pydantic>=2.14.4",
+]
+
+[project.scripts]
+data-quality-copilot = "data_quality_copilot:main"
+
+[build-system]
+requires = ["uv_build>=0.13.13,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
