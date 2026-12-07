@@ -1,3 +1,9 @@
+from data_quality_copilot.schemas import (
+    DataQualityRequest,
+    DataQualityResult,
+)
+
+
 def calculate_failure_rate(failed_rows: int, total_rows: int) -> float:
 
     if total_rows < 0:
@@ -18,3 +24,26 @@ def evaluate_quality(failed_rows: int, total_rows: int, threshold: float) -> boo
 
     failure_rate = calculate_failure_rate(failed_rows, total_rows)
     return failure_rate <= threshold
+
+
+def run_quality_check(
+    request: DataQualityRequest,
+) -> DataQualityResult:
+    failure_rate = calculate_failure_rate(
+        request.failed_rows,
+        request.total_rows,
+    )
+    passed = evaluate_quality(
+        request.failed_rows,
+        request.total_rows,
+        request.threshold,
+    )
+
+    return DataQualityResult(
+        dataset_name=request.dataset_name,
+        failed_rows=request.failed_rows,
+        total_rows=request.total_rows,
+        threshold=request.threshold,
+        failure_rate=failure_rate,
+        passed=passed,
+    )
