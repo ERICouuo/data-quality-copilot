@@ -49,3 +49,47 @@ def test_run_quality_check(
     assert result.threshold == threshold
     assert result.failure_rate == pytest.approx(expected_failure_rate)
     assert result.passed is expected_passed
+
+
+def test_sample_request_dataset_name(
+    sample_quality_request: DataQualityRequest,
+) -> None:
+    assert sample_quality_request.dataset_name == "customers"
+
+
+def test_sample_result_failure_rate(
+    sample_quality_result: DataQualityResult,
+) -> None:
+    assert sample_quality_result.failure_rate == pytest.approx(0.12)
+
+
+def test_sample_result_passed_status(
+    sample_quality_result: DataQualityResult,
+) -> None:
+    assert sample_quality_result.passed is False
+
+
+def test_sample_result_model_dump(
+    sample_quality_result: DataQualityResult,
+) -> None:
+    assert sample_quality_result.model_dump() == {
+        "dataset_name": "customers",
+        "failed_rows": 120,
+        "total_rows": 1000,
+        "threshold": 0.05,
+        "failure_rate": pytest.approx(0.12),
+        "passed": False,
+    }
+
+
+def test_request_fixture_mutation(
+    sample_quality_request: DataQualityRequest,
+) -> None:
+    sample_quality_request.dataset_name = "orders"
+    assert sample_quality_request.dataset_name == "orders"
+
+
+def test_request_fixture_isolation(
+    sample_quality_request: DataQualityRequest,
+) -> None:
+    assert sample_quality_request.dataset_name == "customers"

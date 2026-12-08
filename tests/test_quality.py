@@ -1,6 +1,46 @@
 import pytest
 
-from data_quality_copilot.services.quality import evaluate_quality
+from data_quality_copilot.services.quality import (
+    calculate_failure_rate,
+    evaluate_quality,
+)
+
+
+@pytest.mark.parametrize(
+    ("failed_rows", "total_rows", "expected"),
+    [
+        (120, 1000, 0.12),
+        (0, 1000, 0.0),
+        (100, 100, 1.0),
+        (0, 0, 0.0),
+        (1, 3, 1 / 3),
+    ],
+    ids=["A", "B", "C", "D", "E"],
+)
+def test_calculate_failure_rate(
+    failed_rows: int,
+    total_rows: int,
+    expected: float,
+) -> None:
+    assert calculate_failure_rate(failed_rows, total_rows) == pytest.approx(expected)
+
+
+@pytest.mark.parametrize(
+    ("failed_rows", "total_rows"),
+    [
+        (-1, 100),
+        (101, 100),
+        (0, -100),
+        (1, 0),
+    ],
+    ids=["F", "G", "H", "I"],
+)
+def test_calculate_failure_rate_rejects_invalid_values(
+    failed_rows: int,
+    total_rows: int,
+) -> None:
+    with pytest.raises(ValueError):
+        calculate_failure_rate(failed_rows, total_rows)
 
 
 @pytest.mark.parametrize(
