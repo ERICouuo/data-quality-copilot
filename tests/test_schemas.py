@@ -1,7 +1,10 @@
 import pytest
 from pydantic import ValidationError
 
-from data_quality_copilot.schemas import DataQualityRequest
+from data_quality_copilot.schemas import (
+    DataQualityRequest,
+    HealthResponse,
+)
 
 
 @pytest.mark.parametrize(
@@ -52,3 +55,22 @@ def test_data_quality_request_cases(
             )
         print(f"[{case}] Rejected:")
         print(exc_info.value)
+
+
+def test_health_response_accepts_ok() -> None:
+    response = HealthResponse(status="ok")
+
+    assert response.status == "ok"
+    assert response.model_dump() == {"status": "ok"}
+
+
+def test_health_response_rejects_invalid_status() -> None:
+    with pytest.raises(ValidationError) as exc_info:
+        HealthResponse.model_validate({"status": "unknown"})
+
+    errors = exc_info.value.errors()
+
+    assert any(
+        error["type"] == "literal_error" and error["loc"] == ("status",)
+        for error in errors
+    )

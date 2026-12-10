@@ -1,4 +1,4 @@
-from typing import Any, Self
+from typing import Any, Literal, Self
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -79,3 +79,12 @@ class DataQualityResult(BaseModel):
         strict=True,
         description="Whether the dataset passed the quality check",
     )
+
+
+class HealthResponse(BaseModel):
+    status: Literal["ok"] = Field(description="Current application health status")
+
+
+class QualityAnalysisResponse(BaseModel):
+    quality_result: DataQualityResult
+    analysis: str = Field(description="Analysis of the data quality result")
