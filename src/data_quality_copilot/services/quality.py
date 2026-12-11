@@ -4,8 +4,10 @@ from data_quality_copilot.schemas import (
 )
 
 
-def calculate_failure_rate(failed_rows: int, total_rows: int) -> float:
-
+def calculate_failure_rate(
+    failed_rows: int,
+    total_rows: int,
+) -> float:
     if total_rows < 0:
         raise ValueError("total_rows cannot be negative")
 
@@ -18,11 +20,19 @@ def calculate_failure_rate(failed_rows: int, total_rows: int) -> float:
     return failed_rows / total_rows
 
 
-def evaluate_quality(failed_rows: int, total_rows: int, threshold: float) -> bool:
+def evaluate_quality(
+    failed_rows: int,
+    total_rows: int,
+    threshold: float,
+) -> bool:
     if not 0 <= threshold <= 1:
         raise ValueError("threshold must be between 0 and 1")
 
-    failure_rate = calculate_failure_rate(failed_rows, total_rows)
+    failure_rate = calculate_failure_rate(
+        failed_rows,
+        total_rows,
+    )
+
     return failure_rate <= threshold
 
 
@@ -33,6 +43,7 @@ def run_quality_check(
         request.failed_rows,
         request.total_rows,
     )
+
     passed = evaluate_quality(
         request.failed_rows,
         request.total_rows,

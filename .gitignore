@@ -1,15 +1,26 @@
 # Python-generated files
 __pycache__/
+.pytest_cache/
+.ruff_cache/
 *.py[oc]
+*.py[cod]
 build/
 dist/
 wheels/
 *.egg-info
+.vscode/
 
 # Virtual environments
-.venv
+.venv/
 # Test coverage artifacts
 .coverage
 .coverage.*
 htmlcov/
 coverage.xml
+# Local database files
+*.duckdb
+*.duckdb.wal
+# Environment variables and secrets
+.env
+.env.*
+!.env.example

@@ -1,10 +1,13 @@
 from collections.abc import Iterator
+from pathlib import Path
 from unittest.mock import Mock
 
+import duckdb
 import pytest
 from fastapi.testclient import TestClient
 
 from data_quality_copilot.api import app
+from data_quality_copilot.db.connection import get_connection
 from data_quality_copilot.dependencies import get_llm_client
 from data_quality_copilot.schemas import (
     DataQualityRequest,
@@ -50,3 +53,60 @@ def mock_llm_client() -> Iterator[Mock]:
     finally:
         app.dependency_overrides.clear()
         app.dependency_overrides.update(original_overrides)
+
+
+# Day 5 - Database Testing Fixtures
+
+
+@pytest.fixture
+def customer_connection() -> Iterator[duckdb.DuckDBPyConnection]:
+    with get_connection() as conn:
+        conn.execute("""
+            CREATE TABLE customers (
+                customer_id INTEGER,
+                email VARCHAR,
+                age INTEGER
+            )
+        """)
+
+        conn.execute("""
+            INSERT INTO customers VALUES
+                (1, 'alice@example.com', 25),
+                (2, NULL, 30),
+                (3, 'charlie@example.com', -5),
+                (4, 'david@example.com', 150),
+                (5, NULL, 40),
+                (5, 'eve@example.com', 28),
+                (6, 'frank@example.com', 35),
+                (7, 'grace@example.com', NULL),
+                (8, 'henry@example.com', 45),
+                (9, 'ivy@example.com', 22)
+        """)
+
+        yield conn
+
+
+@pytest.fixture
+def persistent_customer_database(
+    tmp_path: Path,
+    customer_connection: duckdb.DuckDBPyConnection,
+) -> Path:
+    database_path = tmp_path / "quality.duckdb"
+
+    with get_connection(str(database_path)) as connection:
+        connection.execute("""
+            CREATE TABLE customers (
+                customer_id INTEGER,
+                email VARCHAR,
+                age INTEGER
+            )
+        """)
+
+        rows = customer_connection.execute("SELECT * FROM customers").fetchall()
+
+        connection.executemany(
+            "INSERT INTO customers VALUES (?, ?, ?)",
+            rows,
+        )
+
+    return database_path

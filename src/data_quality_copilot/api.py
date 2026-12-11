@@ -1,17 +1,32 @@
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 
-from data_quality_copilot.dependencies import get_llm_client
+from data_quality_copilot.dependencies import (
+    get_llm_client,
+    get_quality_repository,
+)
+from data_quality_copilot.exceptions import (
+    DatabaseUnavailableError,
+)
+from data_quality_copilot.repositories.quality import (
+    QualityRepository,
+)
 from data_quality_copilot.schemas import (
     DataQualityRequest,
     DataQualityResult,
+    DatasetQualityRequest,
+    DatasetQualityResponse,
     HealthResponse,
     QualityAnalysisResponse,
 )
 from data_quality_copilot.services.analysis import (
     LLMClient,
     analyze_quality_result,
+)
+from data_quality_copilot.services.dataset_quality import (
+    run_dataset_quality_checks,
 )
 from data_quality_copilot.services.quality import (
     run_quality_check,
@@ -22,6 +37,17 @@ app = FastAPI(
     description="An AI-ready data quality service.",
     version="0.1.0",
 )
+
+
+@app.exception_handler(DatabaseUnavailableError)
+async def handle_database_unavailable(
+    request: Request,
+    exc: DatabaseUnavailableError,
+) -> JSONResponse:
+    return JSONResponse(
+        status_code=503,
+        content={"detail": "Quality database temporarily unavailable."},
+    )
 
 
 @app.get(
@@ -67,4 +93,21 @@ def analyze_quality(
     return QualityAnalysisResponse(
         quality_result=quality_result,
         analysis=analysis,
+    )
+
+
+@app.post(
+    "/quality/dataset/check",
+    response_model=DatasetQualityResponse,
+)
+def check_dataset_quality(
+    request: DatasetQualityRequest,
+    repository: Annotated[
+        QualityRepository,
+        Depends(get_quality_repository),
+    ],
+) -> DatasetQualityResponse:
+    return run_dataset_quality_checks(
+        request,
+        repository,
     )
