@@ -19,6 +19,7 @@ from data_quality_copilot.schemas import (
     DatasetQualityRequest,
     DatasetQualityResponse,
     HealthResponse,
+    InvestigationReport,
     QualityAnalysisResponse,
 )
 from data_quality_copilot.services.analysis import (
@@ -27,6 +28,9 @@ from data_quality_copilot.services.analysis import (
 )
 from data_quality_copilot.services.dataset_quality import (
     run_dataset_quality_checks,
+)
+from data_quality_copilot.services.investigation import (
+    investigate_dataset,
 )
 from data_quality_copilot.services.quality import (
     run_quality_check,
@@ -111,3 +115,31 @@ def check_dataset_quality(
         request,
         repository,
     )
+
+
+@app.post(
+    "/quality/dataset/investigate",
+    response_model=InvestigationReport,
+)
+def investigate_quality_dataset(
+    request: DatasetQualityRequest,
+    repository: Annotated[
+        QualityRepository,
+        Depends(get_quality_repository),
+    ],
+    llm_client: Annotated[
+        LLMClient,
+        Depends(get_llm_client),
+    ],
+) -> InvestigationReport:
+    try:
+        return investigate_dataset(
+            request=request,
+            repository=repository,
+            llm_client=llm_client,
+        )
+    except ConnectionError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Analysis provider temporarily unavailable.",
+        ) from exc

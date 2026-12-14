@@ -136,15 +136,15 @@ class DatasetQualityRequest(BaseModel):
         return self
 
 
+QualityRuleName = Literal[
+    "email_completeness",
+    "age_validity",
+    "customer_id_uniqueness",
+]
+
+
 class QualityRuleResult(BaseModel):
-    """Result of an individual quality rule."""
-
-    rule_name: Literal[
-        "email_completeness",
-        "age_validity",
-        "customer_id_uniqueness",
-    ]
-
+    rule_name: QualityRuleName
     quality_result: DataQualityResult
 
 
@@ -156,3 +156,87 @@ class DatasetQualityResponse(BaseModel):
     results: list[QualityRuleResult]
 
     passed: bool
+
+
+class RuleAnalysis(BaseModel):
+    rule_name: QualityRuleName
+    analysis: str = Field(min_length=1)
+
+    @field_validator("analysis", mode="before")
+    @classmethod
+    def normalize_analysis(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            return value.strip()
+
+        return value
+
+
+class InvestigationSummary(BaseModel):
+    """Summary counts for a quality investigation."""
+
+    total_rules: int = Field(ge=0, strict=True)
+    passed_rules: int = Field(ge=0, strict=True)
+    failed_rules: int = Field(ge=0, strict=True)
+
+    @model_validator(mode="after")
+    def validate_counts(self) -> Self:
+        if self.passed_rules + self.failed_rules != self.total_rules:
+            raise ValueError("total_rules must equal passed_rules + failed_rules")
+
+        return self
+
+
+class InvestigationReport(BaseModel):
+    """Combined quality results and rule analyses for an investigation."""
+
+    quality_result: DatasetQualityResponse
+
+    analyses: list[RuleAnalysis]
+
+    summary: InvestigationSummary
+
+    @model_validator(mode="after")
+    def validate_report_consistency(self) -> Self:
+        results = self.quality_result.results
+
+        # Extract actual rule names and failed rule names.
+        rule_names = [result.rule_name for result in results]
+        failed_rule_names = {
+            result.rule_name for result in results if not result.quality_result.passed
+        }
+
+        # Calculate actual total, passed and failed counts.
+        actual_total = len(results)
+
+        actual_failed = sum(not result.quality_result.passed for result in results)
+
+        actual_passed = actual_total - actual_failed
+
+        # Validate summary counts.
+        expected_summary = InvestigationSummary(
+            total_rules=actual_total,
+            passed_rules=actual_passed,
+            failed_rules=actual_failed,
+        )
+
+        if self.summary != expected_summary:
+            raise ValueError("summary does not match the quality results")
+        # Validate the overall passed status.
+        actual_passed_status = actual_failed == 0
+        if self.quality_result.passed != actual_passed_status:
+            raise ValueError("quality_result.passed does not match the quality results")
+
+        # Detect duplicate quality rule names.
+        if len(rule_names) != len(set(rule_names)):
+            raise ValueError("duplicate quality rule names are not allowed")
+
+        # Detect duplicate analysis rule names.
+        analysis_rule_names = [analysis.rule_name for analysis in self.analyses]
+        if len(analysis_rule_names) != len(set(analysis_rule_names)):
+            raise ValueError("duplicate analysis rule names are not allowed")
+
+        # Analysis entries must correspond exactly to the failed rules.
+        if set(analysis_rule_names) != failed_rule_names:
+            raise ValueError("analyses must match the failed quality rules")
+
+        return self
