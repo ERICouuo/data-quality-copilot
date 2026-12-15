@@ -110,3 +110,25 @@ def persistent_customer_database(
         )
 
     return database_path
+
+
+@pytest.fixture(autouse=True)
+def isolate_llm_environment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(
+        "DQ_LLM_PROVIDER",
+        "simulated",
+    )
+
+    for variable in (
+        "OPENAI_API_KEY",
+        "OPENAI_MODEL",
+        "DQ_LLM_TIMEOUT",
+        "DQ_LLM_MAX_OUTPUT_TOKENS",
+        "DQ_LLM_MAX_RETRIES",
+    ):
+        monkeypatch.delenv(
+            variable,
+            raising=False,
+        )

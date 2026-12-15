@@ -188,10 +188,6 @@ def test_investigation_endpoint_handles_database_unavailable(
         str(missing_database),
     )
 
-    # TODO: Send request.
-    # TODO: Verify HTTP 503.
-    # TODO: Verify response body.
-    # TODO: Verify LLM was not called.
     response = api_client.post("/quality/dataset/investigate", json={"threshold": 0.05})
 
     assert response.status_code == 503
@@ -210,10 +206,6 @@ def test_investigation_endpoint_with_real_database(
         str(persistent_customer_database),
     )
 
-    # TODO: Configure Mock LLM response.
-    # TODO: Send request with threshold=0.2.
-    # TODO: Validate InvestigationReport.
-    # TODO: Verify metrics, summary and LLM call count.
     mock_llm_client.generate.return_value = "Investigate failing quality rules."
 
     response = api_client.post("/quality/dataset/investigate", json={"threshold": 0.2})

@@ -9,6 +9,8 @@ from data_quality_copilot.dependencies import (
 )
 from data_quality_copilot.exceptions import (
     DatabaseUnavailableError,
+    LLMConfigurationError,
+    LLMResponseError,
 )
 from data_quality_copilot.repositories.quality import (
     QualityRepository,
@@ -143,3 +145,25 @@ def investigate_quality_dataset(
             status_code=503,
             detail="Analysis provider temporarily unavailable.",
         ) from exc
+
+
+@app.exception_handler(LLMConfigurationError)
+async def handle_llm_configuration_error(
+    request: Request,
+    exc: LLMConfigurationError,
+) -> JSONResponse:
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "Analysis provider configuration error."},
+    )
+
+
+@app.exception_handler(LLMResponseError)
+async def handle_llm_response_error(
+    request: Request,
+    exc: LLMResponseError,
+) -> JSONResponse:
+    return JSONResponse(
+        status_code=502,
+        content={"detail": "Analysis provider returned an invalid response."},
+    )
